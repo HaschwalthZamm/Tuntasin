@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cat-eared task badge inside 66dp safe zone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,39 L40,29 L48,36 L60,36 L68,29 L74,39 C76.5,41 78,44 78,47 L78,68 C78,74 73,79 67,79 L41,79 C35,79 30,74 30,68 L30,47 C30,44 31.5,41 34,39 Z" />
+    <!-- Mint checkmark -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M43,58 L51,66 L66,49"
+        android:strokeColor="#2E8278"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6.5" />
+</vector>

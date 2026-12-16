@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "773539706550",
+    "project_id": "todoist-1ee4b",
+    "storage_bucket": "todoist-1ee4b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:773539706550:android:5550984b674379aa56d817",
+        "android_client_info": {
+          "package_name": "com.example.todoist"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQHoiNX6HZoYWomEBkxQjFtrAONJ1fgKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:773539706550:android:b75ea5fde0892c7256d817",
+        "android_client_info": {
+          "package_name": "id.tuntasin.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQHoiNX6HZoYWomEBkxQjFtrAONJ1fgKo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
