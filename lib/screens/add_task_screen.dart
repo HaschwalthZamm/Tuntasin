@@ -1,3 +1,4 @@
+// Layar bottom sheet untuk menambah atau mengedit tugas.
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import '../providers/task_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/duo_widgets.dart';
 
+// Widget modal form untuk membuat tugas baru atau mengubah tugas yang ada.
 class AddTaskScreen extends StatefulWidget {
   final Task? task;
   final DateTime? initialDate;
@@ -20,18 +22,30 @@ class AddTaskScreen extends StatefulWidget {
   State<AddTaskScreen> createState() => _AddTaskScreenState();
 }
 
+// State form tambah/edit tugas.
 class _AddTaskScreenState extends State<AddTaskScreen> {
+  // Kunci validasi form tugas.
   final _formKey = GlobalKey<FormState>();
+  // Kontroler input judul tugas.
   late final TextEditingController _titleCtrl;
+  // Kontroler input catatan/deskripsi tugas.
   late final TextEditingController _descCtrl;
 
+  // Tingkat prioritas tugas yang dipilih (0-3).
   late int _priority;
+  // Pola pengulangan tugas ('none', 'daily', 'weekly', 'monthly').
+  late String _recurrence;
+  // Tanggal tenggat tugas yang dipilih.
   DateTime? _selectedDate;
+  // Jam tenggat tugas yang dipilih.
   TimeOfDay? _selectedTime;
+  // Status loading saat menyimpan tugas.
   bool _isSaving = false;
 
+  // Penanda apakah layar sedang dalam mode edit tugas.
   bool get _isEditing => widget.task != null;
 
+  // Inisialisasi controller dan nilai awal dari tugas atau tanggal bawaan.
   @override
   void initState() {
     super.initState();
@@ -39,6 +53,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     _titleCtrl = TextEditingController(text: t?.title ?? '');
     _descCtrl = TextEditingController(text: t?.description ?? '');
     _priority = t?.priority ?? 0;
+    _recurrence = t?.recurrence ?? 'none';
     _selectedDate = t?.dueDate ?? widget.initialDate;
     if (t?.dueTimeMinutes != null) {
       _selectedTime = TimeOfDay(
@@ -48,6 +63,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
   }
 
+  // Membersihkan controller input saat widget dihapus.
   @override
   void dispose() {
     _titleCtrl.dispose();
@@ -55,6 +71,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     super.dispose();
   }
 
+  // Membuka dialog pemilih tanggal tenggat tugas.
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -76,6 +93,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
   }
 
+  // Membuka dialog pemilih jam tenggat tugas.
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
       context: context,
@@ -97,6 +115,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
   }
 
+  // Menampilkan dialog konfirmasi lalu menghapus tugas.
   Future<void> _deleteTask() async {
     final task = widget.task;
     if (task == null) return;
@@ -105,30 +124,41 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.cardColor(ctx),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: AppTheme.borderColor(ctx), width: 2),
+        ),
         title: Text(
           'Hapus Tugas?',
+          textAlign: TextAlign.center,
           style: AppTheme.headingStyle(ctx, fontSize: 20),
         ),
         content: Text(
           'Tugas "${task.title}" akan dihapus secara permanen.',
+          textAlign: TextAlign.center,
           style: TextStyle(color: AppTheme.subtextColor(ctx), fontSize: 13.5),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'Batal',
-              style: TextStyle(color: AppTheme.subtextColor(ctx)),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.priorityRed,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Hapus'),
+          Row(
+            children: [
+              Expanded(
+                child: DuoButton(
+                  label: 'Batal',
+                  isPrimary: false,
+                  borderRadius: 14,
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                ),
+              ),
+              const Gap(10),
+              Expanded(
+                child: DuoButton(
+                  label: 'Hapus',
+                  isDestructive: true,
+                  borderRadius: 14,
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -151,6 +181,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
   }
 
+  // Memvalidasi form lalu menyimpan tugas baru atau pembaruan tugas.
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -192,6 +223,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
         priority: _priority,
         dueDate: finalDueDate,
         dueTimeMinutes: finalDueMinutes,
+        recurrence: _recurrence,
         clearDueDate: finalDueDate == null,
         clearDueTime: finalDueMinutes == null,
       );
@@ -207,6 +239,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
         priority: _priority,
         dueDate: finalDueDate,
         dueTimeMinutes: finalDueMinutes,
+        recurrence: _recurrence,
         createdAt: now,
         updatedAt: now,
       );
@@ -227,6 +260,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
     }
   }
 
+  // Membangun tampilan modal form tambah/edit tugas.
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
@@ -251,6 +285,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // Indikator garis seret (drag handle) di bagian atas sheet.
                   Center(
                     child: Container(
                       width: 44,
@@ -262,6 +297,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     ),
                   ),
                   const Gap(14),
+                  // Header judul form beserta tombol hapus dan tutup.
                   Row(
                     children: [
                       Expanded(
@@ -292,6 +328,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     ],
                   ),
                   const Gap(14),
+                  // Input judul tugas yang wajib diisi.
                   TextFormField(
                     controller: _titleCtrl,
                     autofocus: !_isEditing,
@@ -310,6 +347,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     },
                   ),
                   const Gap(14),
+                  // Input catatan atau deskripsi opsional tugas.
                   TextFormField(
                     controller: _descCtrl,
                     maxLines: 3,
@@ -326,6 +364,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     ),
                   ),
                   const Gap(18),
+                  // Pemilih tingkat prioritas tugas (4 pilihan).
                   Text(
                     'Prioritas',
                     style: TextStyle(
@@ -385,6 +424,30 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     }),
                   ),
                   const Gap(18),
+                  // Pemilih pola pengulangan jadwal tugas.
+                  Text(
+                    'Ulangi',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textColor(context),
+                    ),
+                  ),
+                  const Gap(8),
+                  SegmentedButton<String>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: 'none', label: Text('Tidak')),
+                      ButtonSegment(value: 'daily', label: Text('Harian')),
+                      ButtonSegment(value: 'weekly', label: Text('Mingguan')),
+                      ButtonSegment(value: 'monthly', label: Text('Bulanan')),
+                    ],
+                    selected: {_recurrence},
+                    onSelectionChanged: (s) =>
+                        setState(() => _recurrence = s.first),
+                  ),
+                  const Gap(18),
+                  // Pemilih tanggal dan jam tenggat tugas.
                   Text(
                     'Jadwal & Tenggat',
                     style: TextStyle(
@@ -430,6 +493,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
                     ],
                   ),
                   const Gap(22),
+                  // Tombol utama untuk menyimpan tugas.
                   DuoButton(
                     label: _isEditing ? 'Simpan Perubahan' : 'Simpan Tugas',
                     borderRadius: 16,
@@ -446,6 +510,7 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   }
 }
 
+// Kartu tombol pemilih tanggal atau jam dengan tombol reset opsional.
 class _PickerTile extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -461,6 +526,7 @@ class _PickerTile extends StatelessWidget {
     this.onClear,
   });
 
+  // Membangun tampilan kartu pemilih tanggal/jam.
   @override
   Widget build(BuildContext context) {
     return InkWell(

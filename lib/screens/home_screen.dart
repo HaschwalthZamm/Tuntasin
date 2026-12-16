@@ -1,3 +1,4 @@
+// Layar beranda daftar tugas dengan header Mint Sage, progres harian, tambah cepat, filter, dan pengelompokan tugas.
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,23 +15,30 @@ import '../widgets/duo_widgets.dart';
 import '../widgets/task_card.dart';
 import 'add_task_screen.dart';
 
+// Widget halaman utama daftar tugas pengguna.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  // Membuat state untuk HomeScreen.
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+// State pengelola input tambah tugas cepat dan pengelompokan daftar tugas.
 class _HomeScreenState extends State<HomeScreen> {
+  // Controller input teks untuk fitur tambah tugas cepat.
   final _quickCtrl = TextEditingController();
+  // Status loading saat tugas cepat sedang disimpan.
   bool _isAddingQuick = false;
 
+  // Membersihkan controller input tugas cepat saat widget ditutup.
   @override
   void dispose() {
     _quickCtrl.dispose();
     super.dispose();
   }
 
+  // Membuka bottom sheet form pembuatan tugas lengkap.
   void _openAddTask(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -40,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // Menyimpan tugas baru secara cepat dengan tenggat hari ini pukul 23:59.
   Future<void> _submitQuickTask() async {
     final title = _quickCtrl.text.trim();
     if (title.isEmpty || _isAddingQuick) return;
@@ -80,7 +89,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<_TaskListEntry> _buildEntries(List<Task> tasks) {
+  // Mengelompokkan daftar tugas menjadi Terlambat, Hari Ini, Mendatang, dan Selesai.
+  List<_TaskListEntry> _buildEntries(
+    List<Task> tasks,
+    TaskProvider taskProvider,
+  ) {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
     final tomorrowStart = todayStart.add(const Duration(days: 1));
@@ -91,7 +104,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final completed = <Task>[];
 
     for (final t in tasks) {
-      if (t.isCompleted) {
+      final treatAsCompleted =
+          t.isCompleted && !taskProvider.isPendingMove(t.id);
+      if (treatAsCompleted) {
         completed.add(t);
       } else if (t.dueDate != null && t.dueDate!.isBefore(now)) {
         overdue.add(t);
@@ -106,6 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final entries = <_TaskListEntry>[];
 
+    // Menambahkan header grup beserta item tugasnya jika daftar tidak kosong.
     void addGroup(String title, List<Task> items, _GroupTone tone) {
       if (items.isEmpty) return;
       entries.add(
@@ -128,6 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return entries;
   }
 
+  // Membangun tampilan beranda dengan header Mint Sage, kartu progres, filter, dan daftar tugas.
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -135,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final isDark = AppTheme.isDark(context);
 
     final tasks = taskProvider.filteredTasks;
-    final entries = _buildEntries(tasks);
+    final entries = _buildEntries(tasks, taskProvider);
     final todayStr = DateFormat('EEEE, d MMMM yyyy', 'id').format(DateTime.now());
     final firstName =
         auth.userName.isNotEmpty ? auth.userName.split(' ').first : 'Teman';
@@ -161,6 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Row(
                         children: [
+                          // Avatar kucing yang dapat diketuk untuk mengganti warna avatar
                           InkWell(
                             onTap: () => CatAvatarPickerSheet.show(context),
                             borderRadius: BorderRadius.circular(16),
@@ -183,6 +201,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           const Gap(12),
+                          // Tanggal hari ini dan sapaan nama depan pengguna
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,6 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           const Gap(8),
+                          // Badge merek Tuntasin di pojok kanan header
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 14,
@@ -246,6 +266,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
+                      // Kartu progres harian yang menampilkan rasio tugas selesai
                       if (total > 0) ...[
                         const Gap(14),
                         Container(
@@ -355,6 +376,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                               child: Column(
                                 children: [
+                                  // Input tambah tugas cepat dan tombol Tambah
                                   Row(
                                     children: [
                                       Expanded(
@@ -382,6 +404,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ],
                                   ),
                                   const Gap(12),
+                                  // Deretan chip filter status tugas (Semua, Aktif, Selesai)
                                   Row(
                                     children: [
                                       Expanded(
@@ -425,6 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               thickness: 2,
                               color: AppTheme.sectionColor(context),
                             ),
+                            // Daftar tugas terkelompok atau tampilan kosong saat tidak ada tugas
                             Expanded(
                               child: tasks.isEmpty
                                   ? _EmptyTasksState(
@@ -452,13 +476,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                             isFirst: index == 0,
                                           );
                                         }
-                                        return TaskCard(task: entry.task!);
+                                        return TaskCard(
+                                          key: ValueKey(entry.task!.id),
+                                          task: entry.task!,
+                                        );
                                       },
                                     ),
                             ),
                           ],
                         ),
                       ),
+                      // Tombol mengambang untuk membuka form Tugas Baru
                       Positioned(
                         right: 20,
                         bottom: 16,
@@ -485,14 +513,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+// Kategori warna dan status untuk setiap kelompok tugas.
 enum _GroupTone { overdue, today, upcoming, completed }
 
+// Model item datar dalam ListView yang merepresentasikan header grup atau kartu tugas.
 class _TaskListEntry {
   final String? headerTitle;
   final int? headerCount;
   final _GroupTone? tone;
   final Task? task;
 
+  // Konstruktor entri bertipe header kelompok tugas.
   const _TaskListEntry.header({
     required String title,
     required int count,
@@ -501,20 +532,24 @@ class _TaskListEntry {
         headerCount = count,
         task = null;
 
+  // Konstruktor entri bertipe item tugas.
   const _TaskListEntry.task(Task this.task)
       : headerTitle = null,
         headerCount = null,
         tone = null;
 
+  // Penanda apakah entri ini merupakan header kelompok.
   bool get isHeader => headerTitle != null;
 }
 
+// Widget header pemisah kelompok tugas beserta badge jumlah item.
 class _SectionHeader extends StatelessWidget {
   final String title;
   final int count;
   final _GroupTone tone;
   final bool isFirst;
 
+  // Konstruktor widget header kelompok tugas.
   const _SectionHeader({
     required this.title,
     required this.count,
@@ -522,6 +557,7 @@ class _SectionHeader extends StatelessWidget {
     required this.isFirst,
   });
 
+  // Membangun baris judul kelompok dan badge jumlah sesuai nada statusnya.
   @override
   Widget build(BuildContext context) {
     final Color badgeBg;
@@ -582,12 +618,14 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+// Widget tombol filter status tugas dengan tampilan kartu bergaya Duolingo.
 class _FilterChip extends StatelessWidget {
   final String label;
   final int count;
   final bool selected;
   final VoidCallback onTap;
 
+  // Konstruktor chip filter status tugas.
   const _FilterChip({
     required this.label,
     required this.count,
@@ -595,6 +633,7 @@ class _FilterChip extends StatelessWidget {
     required this.onTap,
   });
 
+  // Membangun chip filter dengan label, jumlah tugas, dan gaya aktif/nonaktif.
   @override
   Widget build(BuildContext context) {
     return InkWell(
@@ -648,12 +687,14 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
+// Widget tampilan keadaan kosong saat daftar tugas pada filter aktif tidak memiliki item.
 class _EmptyTasksState extends StatelessWidget {
   final String filter;
   final int avatarIndex;
   final VoidCallback onAdd;
   final VoidCallback onShowAll;
 
+  // Konstruktor widget keadaan kosong daftar tugas.
   const _EmptyTasksState({
     required this.filter,
     required this.avatarIndex,
@@ -661,6 +702,7 @@ class _EmptyTasksState extends StatelessWidget {
     required this.onShowAll,
   });
 
+  // Membangun ilustrasi avatar kucing, pesan keadaan kosong, dan tombol aksi.
   @override
   Widget build(BuildContext context) {
     final isFiltered = filter != 'all';

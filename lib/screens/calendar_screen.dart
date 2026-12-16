@@ -1,3 +1,4 @@
+// Layar kalender untuk melihat jadwal dan tenggat tugas per tanggal.
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../widgets/task_card.dart';
 import 'add_task_screen.dart';
 
+// Widget layar tab kalender dan daftar tugas harian.
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
 
@@ -18,15 +20,19 @@ class CalendarScreen extends StatefulWidget {
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
 
+// State kalender untuk melacak bulan yang sedang ditampilkan.
 class _CalendarScreenState extends State<CalendarScreen> {
+  // Tanggal fokus bulan yang aktif di kalender.
   late DateTime _focusedDay;
 
+  // Mengatur bulan fokus awal sesuai tanggal terpilih di TaskProvider.
   @override
   void initState() {
     super.initState();
     _focusedDay = context.read<TaskProvider>().selectedDate;
   }
 
+  // Membuka form tambah tugas dengan tanggal terpilih sebagai tanggal awal.
   void _openAddForDate(BuildContext context, DateTime date) {
     showModalBottomSheet(
       context: context,
@@ -36,12 +42,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
   }
 
+  // Menggeser bulan yang ditampilkan maju atau mundur.
   void _changeMonth(int delta) {
     setState(() {
       _focusedDay = DateTime(_focusedDay.year, _focusedDay.month + delta, 1);
     });
   }
 
+  // Membangun tampilan header bulan, kalender interaktif, dan daftar tugas.
   @override
   Widget build(BuildContext context) {
     final taskProvider = context.watch<TaskProvider>();
@@ -99,6 +107,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ],
                         ),
                       ),
+                      // Tombol navigasi bulan sebelumnya dan berikutnya.
                       Row(
                         children: [
                           _HeaderNavBtn(
@@ -137,6 +146,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // Kalender bulanan interaktif dengan penanda titik prioritas tugas.
                         TableCalendar<Task>(
                           locale: 'id',
                           headerVisible: false,
@@ -243,6 +253,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           color: AppTheme.sectionColor(context),
                         ),
                         const Gap(10),
+                        // Header tanggal terpilih beserta tombol pintas tambah tugas.
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -287,6 +298,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ],
                         ),
                         const Gap(8),
+                        // Daftar tugas pada tanggal terpilih atau tampilan kosong.
                         Expanded(
                           child: selectedTasks.isEmpty
                               ? Center(
@@ -319,8 +331,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                   padding:
                                       const EdgeInsets.only(top: 2, bottom: 20),
                                   itemCount: selectedTasks.length,
-                                  itemBuilder: (_, i) =>
-                                      TaskCard(task: selectedTasks[i]),
+                                  itemBuilder: (_, i) => TaskCard(
+                                    key: ValueKey(selectedTasks[i].id),
+                                    task: selectedTasks[i],
+                                  ),
                                 ),
                         ),
                       ],
@@ -336,6 +350,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 }
 
+// Tombol navigasi bulat bergaya 3D pada header kalender.
 class _HeaderNavBtn extends StatelessWidget {
   final String tooltip;
   final IconData icon;
@@ -347,6 +362,7 @@ class _HeaderNavBtn extends StatelessWidget {
     required this.onTap,
   });
 
+  // Membangun tombol ikon navigasi bulan.
   @override
   Widget build(BuildContext context) {
     final isDark = AppTheme.isDark(context);

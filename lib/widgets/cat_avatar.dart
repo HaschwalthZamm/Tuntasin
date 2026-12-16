@@ -1,3 +1,4 @@
+// Modul widget avatar kucing beserta pilihan varian dan modal pemilihannya.
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import 'duo_widgets.dart';
 
+// Model data varian avatar kucing (ID dan label tampilan).
 class CatAvatarVariant {
   final String id;
   final String label;
@@ -13,6 +15,7 @@ class CatAvatarVariant {
   const CatAvatarVariant(this.id, this.label);
 }
 
+// Daftar 5 varian avatar kucing yang tersedia untuk profil pengguna.
 const List<CatAvatarVariant> kCatAvatarVariants = [
   CatAvatarVariant('hero', 'Penjelajah'),
   CatAvatarVariant('happy', 'Ceria'),
@@ -21,6 +24,7 @@ const List<CatAvatarVariant> kCatAvatarVariants = [
   CatAvatarVariant('chill', 'Santai'),
 ];
 
+// Widget avatar kucing yang menggambar varian terpilih menggunakan CustomPainter.
 class CatAvatar extends StatelessWidget {
   final int variantIndex;
   final double size;
@@ -31,6 +35,7 @@ class CatAvatar extends StatelessWidget {
     this.size = 40,
   });
 
+  // Membangun kanvas avatar kucing sesuai indeks varian dan tema aktif.
   @override
   Widget build(BuildContext context) {
     final idx = variantIndex.clamp(0, kCatAvatarVariants.length - 1);
@@ -44,12 +49,14 @@ class CatAvatar extends StatelessWidget {
   }
 }
 
+// Pelukis kanvas vektor untuk masing-masing varian avatar kucing.
 class _CatAvatarPainter extends CustomPainter {
   final String variantId;
   final bool isDark;
 
   _CatAvatarPainter({required this.variantId, required this.isDark});
 
+  // Menggambar bentuk kepala, telinga, dan ekspresi khas sesuai varian.
   @override
   void paint(Canvas canvas, Size size) {
     final scale = size.width / 120.0;
@@ -63,6 +70,7 @@ class _CatAvatarPainter extends CustomPainter {
     final headFill =
         isDark ? const Color(0xFF0D1C1B) : const Color(0xFFEDF7F6);
 
+    // Helper pembuat cat isi dan garis tepi vektor.
     Paint fill(Color c) => Paint()
       ..color = c
       ..style = PaintingStyle.fill;
@@ -109,6 +117,7 @@ class _CatAvatarPainter extends CustomPainter {
     canvas.drawPath(earR, fill(const Color(0xFFF5CA5C)));
 
     switch (variantId) {
+      // Ekspresi varian Ceria dengan mata tersenyum dan rona pipi.
       case 'happy':
         final smileEyeL = Path()
           ..moveTo(32, 60)
@@ -136,6 +145,7 @@ class _CatAvatarPainter extends CustomPainter {
         canvas.drawPath(mouth, stroke(eyeColor, 3));
         break;
 
+      // Ekspresi varian Fokus dengan kacamata bulat.
       case 'focus':
         final glassColor =
             isDark ? const Color(0xFF6FD4C7) : AppTheme.mintSageDark;
@@ -154,6 +164,7 @@ class _CatAvatarPainter extends CustomPainter {
         canvas.drawPath(mouth, stroke(eyeColor, 3.5));
         break;
 
+      // Ekspresi varian Semangat dengan ikat kepala oranye.
       case 'energetic':
         final headband = Path()
           ..moveTo(15, 42)
@@ -174,6 +185,7 @@ class _CatAvatarPainter extends CustomPainter {
         canvas.drawPath(mouth, stroke(eyeColor, 3.5));
         break;
 
+      // Ekspresi varian Santai dengan kacamata hitam.
       case 'chill':
         final shadeColor =
             isDark ? const Color(0xFF6FD4C7) : const Color(0xFF152E2B);
@@ -205,6 +217,7 @@ class _CatAvatarPainter extends CustomPainter {
         canvas.drawPath(mouth, stroke(eyeColor, 3.5));
         break;
 
+      // Ekspresi default varian Penjelajah dengan syal oranye.
       default: // hero / Penjelajah
         final scarf = Path()
           ..moveTo(28, 96)
@@ -229,6 +242,7 @@ class _CatAvatarPainter extends CustomPainter {
     canvas.restore();
   }
 
+  // Menentukan ulang gambar kanvas saat varian atau tema berubah.
   @override
   bool shouldRepaint(covariant _CatAvatarPainter oldDelegate) {
     return oldDelegate.variantId != variantId || oldDelegate.isDark != isDark;
@@ -239,6 +253,7 @@ class _CatAvatarPainter extends CustomPainter {
 class CatAvatarPickerSheet extends StatelessWidget {
   const CatAvatarPickerSheet({super.key});
 
+  // Membuka bottom sheet pemilih avatar kucing.
   static void show(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -248,6 +263,7 @@ class CatAvatarPickerSheet extends StatelessWidget {
     );
   }
 
+  // Membangun tata letak bottom sheet berisi grid pilihan varian avatar.
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -271,6 +287,7 @@ class CatAvatarPickerSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Garis pegangan di bagian atas bottom sheet.
               Center(
                 child: Container(
                   width: 44,
@@ -282,6 +299,7 @@ class CatAvatarPickerSheet extends StatelessWidget {
                 ),
               ),
               const Gap(12),
+              // Header judul modal dan tombol tutup.
               Row(
                 children: [
                   Expanded(
@@ -309,6 +327,7 @@ class CatAvatarPickerSheet extends StatelessWidget {
                 ),
               ),
               const Gap(16),
+              // Grid pilihan 5 varian avatar kucing.
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -371,6 +390,7 @@ class CatAvatarPickerSheet extends StatelessWidget {
                 },
               ),
               const Gap(18),
+              // Tombol konfirmasi untuk menerapkan avatar yang dipilih.
               DuoButton(
                 label: 'Gunakan Avatar Ini',
                 borderRadius: 16,

@@ -1,16 +1,21 @@
+// Modul widget maskot kucing interaktif dengan animasi mengambang, cakar penutup mata, dan ekspresi mood.
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Maskot kucing interaktif dengan animasi mengambang (Splash) dan
-/// animasi menutup mata dengan cakar saat mengetik password (Login/Register).
+// Pilihan kondisi ekspresi maskot kucing (diam, fokus, dan santai).
+enum CatMascotMood { idle, focus, relaxed }
+
+/// Maskot kucing interaktif dengan animasi mengambang (Splash),
+/// menutup mata dengan cakar (Login/Register), serta pose fokus & santai (Pomodoro).
 class CatMascot extends StatefulWidget {
   final double size;
   final bool bobbing;
   final bool coverEyes;
   final bool isSplashStyle;
   final String? speechText;
+  final CatMascotMood mood;
 
   const CatMascot({
     super.key,
@@ -19,17 +24,24 @@ class CatMascot extends StatefulWidget {
     this.coverEyes = false,
     this.isSplashStyle = false,
     this.speechText,
+    this.mood = CatMascotMood.idle,
   });
 
+  // Membuat state animasi untuk widget maskot kucing.
   @override
   State<CatMascot> createState() => _CatMascotState();
 }
 
+// Pengelola animasi mengambang, gerakan cakar, dan balon ucapan maskot.
 class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
+  // Controller animasi mengambang dan denyut fokus maskot.
   late final AnimationController _bobCtrl;
+  // Controller animasi cakar saat menutup mata.
   late final AnimationController _pawCtrl;
+  // Kurva animasi pantulan untuk gerakan cakar.
   late final Animation<double> _pawAnim;
 
+  // Inisialisasi controller animasi bobbing dan penutup mata.
   @override
   void initState() {
     super.initState();
@@ -37,7 +49,7 @@ class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 3400),
     );
-    if (widget.bobbing) {
+    if (widget.bobbing || widget.mood != CatMascotMood.idle) {
       _bobCtrl.repeat(reverse: true);
     }
 
@@ -53,11 +65,16 @@ class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
     );
   }
 
+  // Memperbarui status animasi saat properti mood, bobbing, atau coverEyes berubah.
   @override
   void didUpdateWidget(covariant CatMascot oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.bobbing != oldWidget.bobbing) {
-      if (widget.bobbing) {
+    final shouldAnimateMood =
+        widget.bobbing || widget.mood != CatMascotMood.idle;
+    final oldAnimateMood =
+        oldWidget.bobbing || oldWidget.mood != CatMascotMood.idle;
+    if (shouldAnimateMood != oldAnimateMood) {
+      if (shouldAnimateMood) {
         _bobCtrl.repeat(reverse: true);
       } else {
         _bobCtrl.stop();
@@ -72,6 +89,7 @@ class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
     }
   }
 
+  // Membersihkan controller animasi saat widget dihapus.
   @override
   void dispose() {
     _bobCtrl.dispose();
@@ -79,13 +97,15 @@ class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  // Membangun kanvas maskot lengkap dengan transformasi mengambang dan balon ucapan.
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final isDark = AppTheme.isDark(context);
 
+    // Area kanvas utama maskot yang merespons progres animasi.
     Widget painterBox = AnimatedBuilder(
-      animation: _pawAnim,
+      animation: Listenable.merge([_pawAnim, _bobCtrl]),
       builder: (context, _) {
         return CustomPaint(
           size: Size(widget.size, widget.size * (280 / 300)),
@@ -93,22 +113,27 @@ class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
             isDark: isDark,
             isSplashStyle: widget.isSplashStyle,
             pawProgress: _pawAnim.value,
+            mood: widget.mood,
+            moodPulse: _bobCtrl.value,
           ),
         );
       },
     );
 
-    if (widget.bobbing && !reduceMotion) {
+    // Efek gerak naik-turun halus jika animasi aktif dan reduce-motion mati.
+    if ((widget.bobbing || widget.mood == CatMascotMood.relaxed) &&
+        !reduceMotion) {
       painterBox = AnimatedBuilder(
         animation: _bobCtrl,
         builder: (context, child) {
-          final dy = -6.0 * math.sin(_bobCtrl.value * math.pi);
+          final dy = -5.0 * math.sin(_bobCtrl.value * math.pi);
           return Transform.translate(offset: Offset(0, dy), child: child);
         },
         child: painterBox,
       );
     }
 
+    // Menampilkan maskot tanpa balon ucapan jika speechText kosong.
     if (widget.speechText == null) {
       return SizedBox(
         width: widget.size,
@@ -120,6 +145,7 @@ class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
       );
     }
 
+    // Menampilkan maskot bersama balon ucapan di sudut kiri atas.
     return SizedBox(
       width: widget.size,
       height: widget.size * (280 / 300),
@@ -176,17 +202,23 @@ class _CatMascotState extends State<CatMascot> with TickerProviderStateMixin {
   }
 }
 
+// Pelukis kanvas maskot kucing lengkap dengan jubah, syal, ekspresi mood, dan cakar.
 class _CatMascotPainter extends CustomPainter {
   final bool isDark;
   final bool isSplashStyle;
   final double pawProgress;
+  final CatMascotMood mood;
+  final double moodPulse;
 
   _CatMascotPainter({
     required this.isDark,
     required this.isSplashStyle,
     required this.pawProgress,
+    required this.mood,
+    required this.moodPulse,
   });
 
+  // Menggambar seluruh anatomi maskot kucing pada kanvas berskala.
   @override
   void paint(Canvas canvas, Size size) {
     final sx = size.width / 300.0;
@@ -291,33 +323,71 @@ class _CatMascotPainter extends CustomPainter {
     canvas.drawCircle(const Offset(80, 172), 8, fill(yellowFill));
     canvas.drawCircle(const Offset(220, 172), 8, fill(yellowFill));
 
-    // Alis
+    // Alis & Mata sesuai mood
     final browPaint = stroke(eyeColor, 6);
-    canvas.drawLine(const Offset(116, 110), const Offset(122, 115), browPaint);
-    canvas.drawLine(const Offset(184, 110), const Offset(178, 115), browPaint);
+    if (mood == CatMascotMood.focus) {
+      // Alis tajam fokus
+      canvas.drawLine(const Offset(90, 114), const Offset(118, 122), browPaint);
+      canvas.drawLine(const Offset(210, 114), const Offset(182, 122), browPaint);
 
-    // Mata Kiri & Kanan
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(102, 142), width: 28, height: 32),
-      fill(eyeColor),
-    );
-    canvas.drawLine(
-      const Offset(89, 134),
-      const Offset(82, 128),
-      stroke(eyeColor, 5.5),
-    );
-    canvas.drawCircle(const Offset(97, 136), 3.2, fill(eyeHighlight));
+      // Mata setengah tertutup + pupil bergerak halus
+      final drift = math.sin(moodPulse * math.pi * 2) * 3.0;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: const Offset(104, 144), width: 28, height: 15),
+          const Radius.circular(8),
+        ),
+        fill(eyeColor),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: const Offset(196, 144), width: 28, height: 15),
+          const Radius.circular(8),
+        ),
+        fill(eyeColor),
+      );
+      canvas.drawCircle(Offset(104 + drift, 143), 3.0, fill(eyeHighlight));
+      canvas.drawCircle(Offset(196 + drift, 143), 3.0, fill(eyeHighlight));
+    } else if (mood == CatMascotMood.relaxed) {
+      // Alis santai + mata terpejam bahagia (^ ^)
+      canvas.drawLine(const Offset(114, 112), const Offset(122, 115), browPaint);
+      canvas.drawLine(const Offset(186, 112), const Offset(178, 115), browPaint);
+      final restPaint = stroke(eyeColor, 6);
+      final leftArc = Path()
+        ..moveTo(88, 145)
+        ..quadraticBezierTo(104, 130, 120, 145);
+      final rightArc = Path()
+        ..moveTo(180, 145)
+        ..quadraticBezierTo(196, 130, 212, 145);
+      canvas.drawPath(leftArc, restPaint);
+      canvas.drawPath(rightArc, restPaint);
+    } else {
+      canvas.drawLine(const Offset(116, 110), const Offset(122, 115), browPaint);
+      canvas.drawLine(const Offset(184, 110), const Offset(178, 115), browPaint);
 
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(198, 142), width: 28, height: 32),
-      fill(eyeColor),
-    );
-    canvas.drawLine(
-      const Offset(211, 134),
-      const Offset(218, 128),
-      stroke(eyeColor, 5.5),
-    );
-    canvas.drawCircle(const Offset(193, 136), 3.2, fill(eyeHighlight));
+      // Mata Kiri & Kanan
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(102, 142), width: 28, height: 32),
+        fill(eyeColor),
+      );
+      canvas.drawLine(
+        const Offset(89, 134),
+        const Offset(82, 128),
+        stroke(eyeColor, 5.5),
+      );
+      canvas.drawCircle(const Offset(97, 136), 3.2, fill(eyeHighlight));
+
+      canvas.drawOval(
+        Rect.fromCenter(center: const Offset(198, 142), width: 28, height: 32),
+        fill(eyeColor),
+      );
+      canvas.drawLine(
+        const Offset(211, 134),
+        const Offset(218, 128),
+        stroke(eyeColor, 5.5),
+      );
+      canvas.drawCircle(const Offset(193, 136), 3.2, fill(eyeHighlight));
+    }
 
     // Mulut :3
     final mouth = Path()
@@ -386,10 +456,13 @@ class _CatMascotPainter extends CustomPainter {
     canvas.restore();
   }
 
+  // Menggambar ulang kanvas jika tema, gaya splash, cakar, atau mood berubah.
   @override
   bool shouldRepaint(covariant _CatMascotPainter oldDelegate) {
     return oldDelegate.isDark != isDark ||
         oldDelegate.isSplashStyle != isSplashStyle ||
-        oldDelegate.pawProgress != pawProgress;
+        oldDelegate.pawProgress != pawProgress ||
+        oldDelegate.mood != mood ||
+        (mood == CatMascotMood.focus && oldDelegate.moodPulse != moodPulse);
   }
 }

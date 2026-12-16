@@ -1,3 +1,4 @@
+// Kumpulan komponen UI taktil bergaya Duolingo (tombol, kartu, input kapsul, toggle tema, dan dialog privasi).
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,6 +14,7 @@ class DuoButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool isPrimary;
+  final bool isDestructive;
   final bool isLoading;
   final Widget? leading;
   final double borderRadius;
@@ -22,86 +24,101 @@ class DuoButton extends StatefulWidget {
     required this.label,
     required this.onPressed,
     this.isPrimary = true,
+    this.isDestructive = false,
     this.isLoading = false,
     this.leading,
     this.borderRadius = 999,
   });
 
+  // Membuat state penekanan tombol 3D.
   @override
   State<DuoButton> createState() => _DuoButtonState();
 }
 
+// Mengelola status tekan tombol untuk efek bayangan bawah (lip) 3D.
 class _DuoButtonState extends State<DuoButton> {
+  // Penanda apakah tombol sedang ditekan pengguna.
   bool _pressed = false;
 
+  // Membangun tombol taktil dengan warna, lip bawah, dan indikator loading.
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !widget.isLoading;
-    final bg = widget.isPrimary
-        ? AppTheme.mintSageDark
-        : AppTheme.cardColor(context);
-    final borderColor = widget.isPrimary
-        ? const Color(0xFF1E5C55)
-        : AppTheme.borderColor(context);
-    final fg = widget.isPrimary ? Colors.white : AppTheme.textColor(context);
-    final lip = _pressed ? 1.5 : (widget.isPrimary ? 4.5 : 3.0);
+    final isFilled = widget.isPrimary || widget.isDestructive;
+    final bg = widget.isDestructive
+        ? const Color(0xFFC93B3B)
+        : (widget.isPrimary
+            ? AppTheme.mintSageDark
+            : AppTheme.cardColor(context));
+    final borderColor = widget.isDestructive
+        ? const Color(0xFF922424)
+        : (widget.isPrimary
+            ? const Color(0xFF1E5C55)
+            : AppTheme.borderColor(context));
+    final fg = isFilled ? Colors.white : AppTheme.textColor(context);
+    final lip = _pressed ? 1.5 : 4.0;
 
-    return GestureDetector(
-      onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
-      onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: enabled ? widget.onPressed : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 90),
-        margin: EdgeInsets.only(top: _pressed ? 2.5 : 0),
-        padding: EdgeInsets.only(bottom: lip),
-        decoration: BoxDecoration(
-          color: enabled ? borderColor : borderColor.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(widget.borderRadius),
-        ),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 46),
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      child: GestureDetector(
+        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: enabled ? widget.onPressed : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          margin: EdgeInsets.only(top: _pressed ? 2.5 : 0),
+          padding: EdgeInsets.only(bottom: lip),
           decoration: BoxDecoration(
-            color: enabled ? bg : bg.withValues(alpha: 0.75),
+            color: enabled ? borderColor : borderColor.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(widget.borderRadius),
-            border: widget.isPrimary
-                ? null
-                : Border.all(color: borderColor, width: 2),
           ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: widget.isLoading
-              ? SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: fg,
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.leading != null) ...[
-                      widget.leading!,
-                      const Gap(10),
-                    ],
-                    Flexible(
-                      child: Text(
-                        widget.label,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: AppTheme.displayFontFamily,
-                          fontSize: widget.isPrimary ? 15 : 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                          color: fg,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 46),
+            decoration: BoxDecoration(
+              color: enabled ? bg : bg.withValues(alpha: 0.75),
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              border: isFilled
+                  ? null
+                  : Border.all(color: borderColor, width: 2),
+            ),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            child: widget.isLoading
+                ? SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: fg,
+                    ),
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.leading != null) ...[
+                        widget.leading!,
+                        const Gap(10),
+                      ],
+                      Flexible(
+                        child: Text(
+                          widget.label,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppTheme.displayFontFamily,
+                            fontSize: isFilled ? 15 : 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                            color: fg,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
@@ -121,6 +138,7 @@ class DuoIconButton extends StatelessWidget {
     required this.onTap,
   });
 
+  // Membangun tombol ikon persegi 40x40 lengkap dengan tooltip.
   @override
   Widget build(BuildContext context) {
     return Tooltip(
@@ -147,6 +165,7 @@ class DuoIconButton extends StatelessWidget {
 class DuoThemeToggle extends StatelessWidget {
   const DuoThemeToggle({super.key});
 
+  // Membangun tombol sakelar tema Terang/Gelap yang terhubung ke ThemeProvider.
   @override
   Widget build(BuildContext context) {
     final theme = context.watch<ThemeProvider>();
@@ -221,6 +240,7 @@ class DuoCapsuleField extends StatelessWidget {
     this.trailing,
   });
 
+  // Membangun kolom input teks berbentuk kapsul dengan ikon depan dan validasi.
   @override
   Widget build(BuildContext context) {
     final borderColor = AppTheme.borderColor(context);
@@ -301,6 +321,7 @@ class DuoCard extends StatelessWidget {
     this.borderRadius = 18,
   });
 
+  // Membangun kartu berbingkai seragam dengan lip bawah 3px.
   @override
   Widget build(BuildContext context) {
     final border = borderColor ?? AppTheme.borderColor(context);

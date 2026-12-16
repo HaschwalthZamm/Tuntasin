@@ -1,3 +1,4 @@
+// Layar splash untuk memeriksa sesi autentikasi dan mengarahkan pengguna ke beranda atau login.
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -11,22 +12,28 @@ import '../widgets/duo_widgets.dart';
 import 'login_screen.dart';
 import 'main_nav_screen.dart';
 
+// Widget layar pembuka aplikasi.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
+  // Membuat state untuk SplashScreen.
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
+// State pengelola pengecekan sesi awal dan navigasi dari layar splash.
 class _SplashScreenState extends State<SplashScreen> {
+  // Status loading saat pengecekan sesi login berlangsung.
   bool _checkingSession = true;
 
+  // Memulai pengecekan sesi pengguna saat layar pertama kali dibuka.
   @override
   void initState() {
     super.initState();
     _checkSession();
   }
 
+  // Mengecek status login di AuthProvider dan mengarahkan ke MainNavScreen jika sesi aktif.
   Future<void> _checkSession() async {
     final auth = context.read<AuthProvider>();
     final taskProvider = context.read<TaskProvider>();
@@ -47,12 +54,14 @@ class _SplashScreenState extends State<SplashScreen> {
     setState(() => _checkingSession = false);
   }
 
+  // Menavigasi pengguna ke layar login saat tombol mulai ditekan.
   void _goToLogin() {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
     );
   }
 
+  // Membangun tampilan splash screen dengan brand header, maskot kucing, dan tombol mulai.
   @override
   Widget build(BuildContext context) {
     final isDark = AppTheme.isDark(context);
@@ -125,6 +134,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       child: Stack(
                         alignment: Alignment.bottomCenter,
                         children: [
+                          // Animasi maskot kucing mengintip di bagian bawah
                           const Positioned(
                             bottom: 0,
                             child: CatMascot(
@@ -133,6 +143,7 @@ class _SplashScreenState extends State<SplashScreen> {
                               isSplashStyle: true,
                             ),
                           ),
+                          // Indikator pemuatan sesi atau tombol CTA masuk
                           Positioned(
                             left: 28,
                             right: 28,

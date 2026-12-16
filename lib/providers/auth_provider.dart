@@ -1,10 +1,16 @@
+// Provider autentikasi pengguna, profil Firestore, streak harian, dan peringkat.
+import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 
+// Status autentikasi pengguna saat ini.
 enum AuthStatus { loading, authenticated, unauthenticated }
 
+// Mengelola sesi login Firebase Auth dan data profil pengguna di Firestore.
 class AuthProvider extends ChangeNotifier {
+  // Instance layanan Firebase Auth dan Firestore serta state profil lokal.
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
@@ -14,9 +20,14 @@ class AuthProvider extends ChangeNotifier {
 
   int _totalCompleted = 0;
   int _avatarColorIndex = 0;
+  int _currentStreak = 0;
+  int _longestStreak = 0;
+  String _lastCompletedDate = '';
+  Map<String, int> _weeklyCompletion = {};
   String _userName = '';
   String _userEmail = '';
 
+  // Getter untuk status autentikasi, data profil, streak, dan ringkasan mingguan.
   AuthStatus get status => _status;
   User? get firebaseUser => _firebaseUser;
   String? get error => _error;
@@ -24,12 +35,20 @@ class AuthProvider extends ChangeNotifier {
 
   int get totalCompleted => _totalCompleted;
   int get avatarColorIndex => _avatarColorIndex;
+  int get currentStreak => _currentStreak;
+  int get longestStreak => _longestStreak;
+  String get lastCompletedDate => _lastCompletedDate;
+  Map<String, int> get weeklyCompletion => Map.unmodifiable(_weeklyCompletion);
+  int get weeklyTotal =>
+      _weeklyCompletion.values.fold(0, (total, value) => total + value);
   String get userName => _userName;
   String get userEmail => _userEmail;
 
+  // Referensi koleksi 'profiles' pada Firestore.
   CollectionReference<Map<String, dynamic>> get _profiles =>
       _db.collection('profiles');
 
+  // Memeriksa sesi pengguna aktif saat startup dan memuat profil dari Firestore.
   Future<void> init() async {
     try {
       final user = _auth.currentUser;
@@ -47,6 +66,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Mengambil data profil pengguna dari Firestore atau membuat profil awal jika belum ada.
   Future<void> _fetchUserProfile() async {
     if (_firebaseUser == null) return;
     _userEmail = _firebaseUser!.email ?? '';
@@ -62,18 +82,30 @@ class AuthProvider extends ChangeNotifier {
             data['name'] ?? _firebaseUser!.email?.split('@').first ?? 'User';
         _totalCompleted = (data['total_completed'] as num?)?.toInt() ?? 0;
         _avatarColorIndex = (data['avatar_color_index'] as num?)?.toInt() ?? 0;
+        _currentStreak = (data['current_streak'] as num?)?.toInt() ?? 0;
+        _longestStreak = (data['longest_streak'] as num?)?.toInt() ?? 0;
+        _lastCompletedDate = (data['last_completed_date'] as String?) ?? '';
+        _weeklyCompletion = _parseWeeklyCompletion(data['weekly_completion']);
       } else {
         _userName = _firebaseUser!.displayName ??
             _firebaseUser!.email?.split('@').first ??
             'User';
         _totalCompleted = 0;
         _avatarColorIndex = 0;
+        _currentStreak = 0;
+        _longestStreak = 0;
+        _lastCompletedDate = '';
+        _weeklyCompletion = {};
 
         await _profiles.doc(_firebaseUser!.uid).set({
           'name': _userName,
           'email': _userEmail,
           'total_completed': 0,
           'avatar_color_index': 0,
+          'current_streak': 0,
+          'longest_streak': 0,
+          'last_completed_date': '',
+          'weekly_completion': <String, int>{},
           'created_at': FieldValue.serverTimestamp(),
         }).timeout(const Duration(seconds: 6));
       }
@@ -85,6 +117,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Mendaftarkan akun baru menggunakan email/password dan menyimpan profil awal.
   Future<bool> register({
     required String name,
     required String email,
@@ -129,6 +162,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Melakukan login pengguna dengan email/password dan memuat data profil.
   Future<bool> login({
     required String email,
     required String password,
@@ -158,21 +192,150 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Mengeluarkan sesi pengguna dari Firebase Auth dan mereset state lokal.
   Future<void> logout() async {
     await _auth.signOut();
     _resetLocalState();
     notifyListeners();
   }
 
+  // Mengembalikan seluruh state autentikasi dan statistik lokal ke nilai awal.
   void _resetLocalState() {
     _firebaseUser = null;
     _totalCompleted = 0;
     _avatarColorIndex = 0;
+    _currentStreak = 0;
+    _longestStreak = 0;
+    _lastCompletedDate = '';
+    _weeklyCompletion = {};
     _userName = '';
     _userEmail = '';
     _status = AuthStatus.unauthenticated;
   }
 
+  // Mem-parsing peta penyelesaian tugas mingguan dari dokumen Firestore.
+  Map<String, int> _parseWeeklyCompletion(dynamic raw) {
+    if (raw is! Map) return {};
+    final parsed = <String, int>{};
+    raw.forEach((key, value) {
+      if (key is String && value is num) {
+        parsed[key] = value.toInt();
+      }
+    });
+    return _trimToLast7Entries(parsed);
+  }
+
+  // Memangkas riwayat penyelesaian tugas agar hanya menyimpan 7 hari terakhir.
+  Map<String, int> _trimToLast7Entries(
+    Map<String, int> map, {
+    DateTime? pruneBefore,
+  }) {
+    final entries = map.entries.where((e) {
+      if (pruneBefore == null) return true;
+      final dt = DateTime.tryParse(e.key);
+      return dt != null && !dt.isBefore(pruneBefore);
+    }).toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+
+    final start = entries.length > 7 ? entries.length - 7 : 0;
+    return Map<String, int>.fromEntries(entries.sublist(start));
+  }
+
+  // Memformat objek DateTime menjadi kunci tanggal 'yyyy-MM-dd'.
+  String _dateKey(DateTime dt) => DateFormat('yyyy-MM-dd').format(dt);
+
+  // Menambah jumlah tugas selesai sekaligus memperbarui streak dan grafik mingguan.
+  Future<void> incrementCompleted() async {
+    final now = DateTime.now();
+    final today = _dateKey(now);
+    final yesterday = _dateKey(now.subtract(const Duration(days: 1)));
+    final sevenDaysAgo = DateTime(now.year, now.month, now.day)
+        .subtract(const Duration(days: 6));
+
+    final prevTotal = _totalCompleted;
+    final prevStreak = _currentStreak;
+    final prevLongest = _longestStreak;
+    final prevLastDate = _lastCompletedDate;
+    final prevWeekly = Map<String, int>.from(_weeklyCompletion);
+
+    _totalCompleted++;
+    final nextWeekly = Map<String, int>.from(_weeklyCompletion);
+    // Logika pembaruan streak harian berdasarkan tanggal penyelesaian terakhir.
+    if (_lastCompletedDate == today) {
+      nextWeekly[today] = (nextWeekly[today] ?? 0) + 1;
+    } else if (_lastCompletedDate == yesterday) {
+      _currentStreak += 1;
+      _lastCompletedDate = today;
+      nextWeekly[today] = (nextWeekly[today] ?? 0) + 1;
+    } else {
+      _currentStreak = 1;
+      _lastCompletedDate = today;
+      nextWeekly[today] = (nextWeekly[today] ?? 0) + 1;
+    }
+
+    _longestStreak = math.max(_longestStreak, _currentStreak);
+    _weeklyCompletion = _trimToLast7Entries(
+      nextWeekly,
+      pruneBefore: _lastCompletedDate == today && prevLastDate != today && prevLastDate != yesterday
+          ? sevenDaysAgo
+          : null,
+    );
+    notifyListeners();
+
+    if (_firebaseUser == null) return;
+    try {
+      await _profiles.doc(_firebaseUser!.uid).set({
+        'total_completed': FieldValue.increment(1),
+        'current_streak': _currentStreak,
+        'longest_streak': _longestStreak,
+        'last_completed_date': _lastCompletedDate,
+        'weekly_completion': _weeklyCompletion,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      _totalCompleted = prevTotal;
+      _currentStreak = prevStreak;
+      _longestStreak = prevLongest;
+      _lastCompletedDate = prevLastDate;
+      _weeklyCompletion = prevWeekly;
+      notifyListeners();
+      if (kDebugMode) print('Increment completed error: $e');
+    }
+  }
+
+  // Mengurangi hitungan tugas selesai dan data harian saat tugas dibatalkan atau dihapus.
+  Future<void> decrementCompleted() async {
+    final today = _dateKey(DateTime.now());
+    final prevTotal = _totalCompleted;
+    final prevWeekly = Map<String, int>.from(_weeklyCompletion);
+
+    if (_totalCompleted > 0) _totalCompleted--;
+    final todayCount = _weeklyCompletion[today] ?? 0;
+    if (todayCount > 0) {
+      _weeklyCompletion = Map<String, int>.from(_weeklyCompletion)
+        ..[today] = todayCount - 1;
+    }
+    notifyListeners();
+
+    if (_firebaseUser == null) return;
+    try {
+      final updates = <String, dynamic>{
+        'weekly_completion': _weeklyCompletion,
+      };
+      if (prevTotal > 0) {
+        updates['total_completed'] = FieldValue.increment(-1);
+      }
+      await _profiles
+          .doc(_firebaseUser!.uid)
+          .set(updates, SetOptions(merge: true));
+    } catch (e) {
+      _totalCompleted = prevTotal;
+      _weeklyCompletion = prevWeekly;
+      notifyListeners();
+      if (kDebugMode) print('Decrement completed error: $e');
+    }
+  }
+
+  // Mengirim email tautan reset kata sandi melalui Firebase Auth.
   Future<bool> sendPasswordReset(String email) async {
     _error = null;
     try {
@@ -187,6 +350,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Menghapus akun pengguna beserta seluruh tugas dan profilnya setelah re-autentikasi.
   Future<bool> deleteAccount(String password) async {
     _error = null;
     final user = _firebaseUser ?? _auth.currentUser;
@@ -232,12 +396,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  void adjustCompletedLocal(int delta) {
-    final next = _totalCompleted + delta;
-    _totalCompleted = next < 0 ? 0 : next;
-    notifyListeners();
-  }
-
+  // Memperbarui pilihan indeks warna avatar pengguna ke Firestore.
   Future<void> updateAvatarColor(int index) async {
     final prev = _avatarColorIndex;
     _avatarColorIndex = index;
@@ -255,6 +414,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Memperbarui nama tampilan pengguna di Firebase Auth dan profil Firestore.
   Future<bool> updateUserName(String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return false;
@@ -279,6 +439,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Menerjemahkan kode error Firebase Auth menjadi pesan berbahasa Indonesia.
   String _mapAuthError(String code) {
     switch (code) {
       case 'email-already-in-use':
@@ -298,6 +459,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Menghitung peringkat (rank) produktivitas pengguna berdasarkan total tugas selesai.
   Map<String, dynamic> get currentRank {
     final c = _totalCompleted;
     if (c < 5) return {'emoji': '🌱', 'name': 'Pemula', 'level': 1, 'min': 0, 'max': 4};

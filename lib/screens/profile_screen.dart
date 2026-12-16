@@ -1,9 +1,13 @@
+// Layar profil pengguna, statistik produktivitas, streak, tema, dan pengaturan akun.
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import '../providers/pomodoro_provider.dart';
 import '../providers/task_provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_theme.dart';
@@ -11,6 +15,7 @@ import '../widgets/cat_avatar.dart';
 import '../widgets/duo_widgets.dart';
 import 'login_screen.dart';
 
+// Widget layar tab profil dan pengaturan pengguna.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
 
@@ -18,17 +23,23 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
+// State layar profil untuk mengelola input nama dan proses simpan.
 class _ProfileScreenState extends State<ProfileScreen> {
+  // Kontroler input untuk mengubah nama panggilan pengguna.
   final _nameCtrl = TextEditingController();
+  // Status loading saat menyimpan perubahan nama panggilan.
   bool _isSavingName = false;
+  // Nama terakhir yang disinkronkan dari AuthProvider ke input teks.
   String _lastSyncedName = '';
 
+  // Membersihkan controller nama saat widget dihapus.
   @override
   void dispose() {
     _nameCtrl.dispose();
     super.dispose();
   }
 
+  // Menyimpan perubahan nama panggilan pengguna ke AuthProvider.
   Future<void> _saveName(AuthProvider auth) async {
     final trimmed = _nameCtrl.text.trim();
     if (trimmed.isEmpty || _isSavingName) return;
@@ -52,6 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // Menampilkan dialog konfirmasi lalu mengeluarkan pengguna dari akun.
   Future<void> _confirmLogout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -84,24 +96,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Gap(10),
               Expanded(
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.priorityRed,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(48, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                child: DuoButton(
+                  label: 'Keluar',
+                  isDestructive: true,
+                  borderRadius: 14,
                   onPressed: () => Navigator.of(ctx).pop(true),
-                  child: const Text(
-                    'Keluar',
-                    style: TextStyle(
-                      fontFamily: AppTheme.displayFontFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -111,6 +110,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
     if (confirmed == true && context.mounted) {
+      context.read<PomodoroProvider>().stop();
       context.read<TaskProvider>().clearTasks();
       await context.read<AuthProvider>().logout();
       if (context.mounted) {
@@ -122,6 +122,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // Menampilkan dialog verifikasi password lalu menghapus akun secara permanen.
   Future<void> _confirmDeleteAccount(BuildContext context) async {
     final passwordCtrl = TextEditingController();
     final formKey = GlobalKey<FormState>();
@@ -178,28 +179,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const Gap(10),
               Expanded(
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.priorityRed,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(48, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                child: DuoButton(
+                  label: 'Hapus',
+                  isDestructive: true,
+                  borderRadius: 14,
                   onPressed: () {
                     if (formKey.currentState!.validate()) {
                       Navigator.of(ctx).pop(passwordCtrl.text);
                     }
                   },
-                  child: const Text(
-                    'Hapus',
-                    style: TextStyle(
-                      fontFamily: AppTheme.displayFontFamily,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -212,11 +200,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (password == null || !context.mounted) return;
 
     final auth = context.read<AuthProvider>();
+    final pomodoro = context.read<PomodoroProvider>();
     final taskProvider = context.read<TaskProvider>();
     final ok = await auth.deleteAccount(password);
     if (!context.mounted) return;
 
     if (ok) {
+      pomodoro.stop();
       taskProvider.clearTasks();
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -236,6 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  // Membangun tampilan header profil, statistik, dan daftar pengaturan akun.
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -243,11 +234,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final themeProvider = context.watch<ThemeProvider>();
     final isDark = AppTheme.isDark(context);
 
+    // Menyinkronkan teks input nama jika data profil berubah.
     if (_lastSyncedName != auth.userName) {
       _lastSyncedName = auth.userName;
       _nameCtrl.text = auth.userName;
     }
 
+    // Menyiapkan data varian avatar dan kalkulasi progres level rank.
     final variantIndex =
         auth.avatarColorIndex.clamp(0, kCatAvatarVariants.length - 1);
     final variant = kCatAvatarVariants[variantIndex];
@@ -277,6 +270,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   padding: const EdgeInsets.fromLTRB(22, 18, 22, 16),
                   child: Row(
                     children: [
+                      // Avatar kucing yang dapat diketuk untuk mengganti varian karakter.
                       InkWell(
                         onTap: () => CatAvatarPickerSheet.show(context),
                         borderRadius: BorderRadius.circular(22),
@@ -327,6 +321,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       const Gap(14),
+                      // Nama pengguna, badge varian kucing, email, dan tombol ganti avatar.
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -552,6 +547,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ],
                             ),
+                          ),
+                          const Gap(14),
+
+                          // 1b. Kartu Streak Harian & Grafik 7 Hari
+                          _StreakAndWeeklyCard(
+                            currentStreak: auth.currentStreak,
+                            longestStreak: auth.longestStreak,
+                            weeklyCompletion: auth.weeklyCompletion,
+                            weeklyTotal: auth.weeklyTotal,
                           ),
                           const Gap(16),
 
@@ -780,6 +784,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+// Kartu ringkasan statistik jumlah tugas (Total, Aktif, atau Selesai).
 class _StatCard extends StatelessWidget {
   final String label;
   final String value;
@@ -791,6 +796,7 @@ class _StatCard extends StatelessWidget {
     required this.color,
   });
 
+  // Membangun kartu metrik angka dan label statistik tugas.
   @override
   Widget build(BuildContext context) {
     return DuoCard(
@@ -814,6 +820,169 @@ class _StatCard extends StatelessWidget {
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: AppTheme.subtextColor(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Kartu tampilan streak harian dan grafik batang penyelesaian tugas 7 hari terakhir.
+class _StreakAndWeeklyCard extends StatelessWidget {
+  final int currentStreak;
+  final int longestStreak;
+  final Map<String, int> weeklyCompletion;
+  final int weeklyTotal;
+
+  const _StreakAndWeeklyCard({
+    required this.currentStreak,
+    required this.longestStreak,
+    required this.weeklyCompletion,
+    required this.weeklyTotal,
+  });
+
+  // Membangun tampilan jumlah streak dan grafik batang 7 hari terakhir.
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final days = List.generate(7, (i) => today.subtract(Duration(days: 6 - i)));
+    final keyFmt = DateFormat('yyyy-MM-dd');
+    final labelFmt = DateFormat('dd/MM');
+
+    final counts = days.map((d) => weeklyCompletion[keyFmt.format(d)] ?? 0).toList();
+    final maxCount = counts.fold<int>(1, math.max);
+
+    return DuoCard(
+      backgroundColor: AppTheme.inputColor(context),
+      borderRadius: 22,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Bagian ringkasan streak harian saat ini dan rekor terpanjang.
+          Row(
+            children: [
+              const Text('🔥', style: TextStyle(fontSize: 30)),
+              const Gap(10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '$currentStreak',
+                          style: TextStyle(
+                            fontFamily: AppTheme.displayFontFamily,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.accentTextColor(context),
+                          ),
+                        ),
+                        const Gap(6),
+                        Text(
+                          'hari berturut-turut',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textColor(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      currentStreak == 0
+                          ? 'Selesaikan 1 task hari ini untuk mulai streak!'
+                          : 'Terpanjang: $longestStreak hari',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.subtextColor(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Gap(14),
+          // Header grafik batang dan total tugas selesai minggu ini.
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '7 HARI TERAKHIR',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  color: AppTheme.subtextColor(context),
+                ),
+              ),
+              Text(
+                '$weeklyTotal selesai',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.accentTextColor(context),
+                ),
+              ),
+            ],
+          ),
+          const Gap(10),
+          // Grafik batang vertikal jumlah tugas selesai per hari selama 7 hari terakhir.
+          SizedBox(
+            height: 108,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(7, (i) {
+                final count = counts[i];
+                final barHeight = count == 0
+                    ? 6.0
+                    : (14.0 + (count / maxCount) * 56.0);
+                return Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (count > 0)
+                        Text(
+                          '$count',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.accentTextColor(context),
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 14),
+                      const Gap(4),
+                      Container(
+                        width: 18,
+                        height: barHeight,
+                        decoration: BoxDecoration(
+                          color: count > 0
+                              ? AppTheme.mintSage
+                              : AppTheme.borderColor(context),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      const Gap(6),
+                      Text(
+                        labelFmt.format(days[i]),
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.subtextColor(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
             ),
           ),
         ],

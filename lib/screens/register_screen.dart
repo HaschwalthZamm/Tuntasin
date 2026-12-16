@@ -1,3 +1,4 @@
+// Layar pendaftaran akun baru dengan validasi form, kebijakan privasi, dan maskot menyapa.
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,26 +11,39 @@ import '../widgets/cat_mascot.dart';
 import '../widgets/duo_widgets.dart';
 import 'main_nav_screen.dart';
 
+// Widget halaman registrasi akun baru.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
+  // Membuat state untuk RegisterScreen.
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
+// State pengelola input pendaftaran, validasi kata sandi, dan animasi maskot.
 class _RegisterScreenState extends State<RegisterScreen> {
+  // Kunci validasi form pendaftaran.
   final _formKey = GlobalKey<FormState>();
+  // Controller input nama panggilan pengguna.
   final _nameCtrl = TextEditingController();
+  // Controller input alamat email.
   final _emailCtrl = TextEditingController();
+  // Controller input kata sandi baru.
   final _passwordCtrl = TextEditingController();
+  // Controller input konfirmasi kata sandi.
   final _confirmCtrl = TextEditingController();
 
+  // FocusNode untuk kolom kata sandi.
   final _passwordFocus = FocusNode();
+  // FocusNode untuk kolom konfirmasi kata sandi.
   final _confirmFocus = FocusNode();
 
+  // Status visibilitas teks kata sandi dan konfirmasinya.
   bool _obscurePassword = true;
+  // Status loading saat proses pembuatan akun berlangsung.
   bool _isLoading = false;
 
+  // Mendaftarkan listener fokus pada kolom kata sandi dan konfirmasi.
   @override
   void initState() {
     super.initState();
@@ -37,10 +51,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _confirmFocus.addListener(_onFocusChange);
   }
 
+  // Memicu pembaruan UI saat fokus kolom kata sandi berubah.
   void _onFocusChange() {
     if (mounted) setState(() {});
   }
 
+  // Melepaskan seluruh listener, FocusNode, dan TextEditingController.
   @override
   void dispose() {
     _passwordFocus.removeListener(_onFocusChange);
@@ -54,14 +70,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
+  // Menentukan apakah maskot menutup mata saat mengetik kata sandi tersembunyi.
   bool get _shouldCoverEyes =>
       (_passwordFocus.hasFocus || _confirmFocus.hasFocus) && _obscurePassword;
 
+  // Menghasilkan teks sapaan dinamis pada gelembung ucapan maskot sesuai nama panggilan.
   String get _speechText {
     final name = _nameCtrl.text.trim();
     return name.isEmpty ? 'Halo!' : 'Hai, $name!';
   }
 
+  // Memvalidasi data pendaftaran, membuat akun di AuthProvider, lalu masuk ke beranda.
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -96,6 +115,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  // Membangun tampilan halaman registrasi dengan top bar, maskot, form, dan tautan login.
   @override
   Widget build(BuildContext context) {
     final isDark = AppTheme.isDark(context);
@@ -108,6 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 16),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
+              // Grup autofill dan formulir pendaftaran akun
               child: AutofillGroup(
                 child: Form(
                   key: _formKey,
@@ -307,6 +328,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                         ),
                       ),
+                      // Tautan kembali ke halaman login bagi pengguna yang sudah memiliki akun
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

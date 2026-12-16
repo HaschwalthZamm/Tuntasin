@@ -1,3 +1,4 @@
+// Layar masuk akun pengguna dengan form email, kata sandi, reset password, dan animasi maskot.
 import 'package:flutter/material.dart';
 import 'package:gap/gap.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,32 +13,44 @@ import 'main_nav_screen.dart';
 import 'register_screen.dart';
 import 'splash_screen.dart';
 
+// Widget halaman login pengguna.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
+  // Membuat state untuk LoginScreen.
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
+// State pengelola validasi form, autentikasi login, dan interaksi maskot.
 class _LoginScreenState extends State<LoginScreen> {
+  // Kunci validasi form login.
   final _formKey = GlobalKey<FormState>();
+  // Controller input alamat email.
   final _emailCtrl = TextEditingController();
+  // Controller input kata sandi.
   final _passwordCtrl = TextEditingController();
+  // FocusNode untuk mendeteksi fokus pada kolom kata sandi.
   final _passwordFocus = FocusNode();
 
+  // Status visibilitas teks kata sandi (tersembunyi atau terlihat).
   bool _obscurePassword = true;
+  // Status loading saat proses login berjalan.
   bool _isLoading = false;
 
+  // Mendaftarkan listener fokus kata sandi saat layar diinisialisasi.
   @override
   void initState() {
     super.initState();
     _passwordFocus.addListener(_onFocusChange);
   }
 
+  // Memperbarui UI ketika fokus input kata sandi berubah agar maskot bereaksi.
   void _onFocusChange() {
     if (mounted) setState(() {});
   }
 
+  // Membersihkan listener, FocusNode, dan TextEditingController saat layar ditutup.
   @override
   void dispose() {
     _passwordFocus.removeListener(_onFocusChange);
@@ -47,8 +60,10 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  // Menentukan apakah maskot perlu menutup mata saat kata sandi diketik tersembunyi.
   bool get _shouldCoverEyes => _passwordFocus.hasFocus && _obscurePassword;
 
+  // Menampilkan pesan notifikasi SnackBar untuk info sukses atau error.
   void _showToast(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -61,6 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  // Memvalidasi form lalu memproses login pengguna ke AuthProvider dan masuk ke beranda.
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -87,6 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // Mengirim tautan reset kata sandi ke email yang diinput pengguna.
   Future<void> _handleForgotPassword() async {
     final email = _emailCtrl.text.trim();
     if (email.isEmpty || !email.contains('@')) {
@@ -106,6 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // Membangun tampilan halaman login beserta form, maskot interaktif, dan tautan bantuan.
   @override
   Widget build(BuildContext context) {
     final isDark = AppTheme.isDark(context);
@@ -118,6 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 18),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
+              // Grup autofill dan formulir input kredensial login
               child: AutofillGroup(
                 child: Form(
                   key: _formKey,
@@ -271,6 +290,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       // Link Bantuan
                       Column(
+                        // Tautan lupa kata sandi
                         children: [
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -300,6 +320,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ],
                           ),
+                          // Tautan navigasi ke halaman registrasi akun baru
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [

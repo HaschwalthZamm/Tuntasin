@@ -1,7 +1,10 @@
+// Definisi palet warna, tipografi, helper prioritas, serta ThemeData terang dan gelap.
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+// Pusat konfigurasi desain visual dan skema warna aplikasi Tuntasin.
 class AppTheme {
+  // Palet warna aksen utama Mint Sage dan warna indikator tingkat prioritas.
   static const Color mintSage = Color(0xFF4DADA0);
   static const Color mintSageLight = Color(0xFF7ECCC5);
   static const Color mintSageDark = Color(0xFF2E8278);
@@ -12,6 +15,7 @@ class AppTheme {
   static const Color priorityOrange = Color(0xFFE8813A);
   static const Color priorityRed = Color(0xFFE05252);
 
+  // Konstanta warna permukaan, teks, dan border untuk mode terang dan mode gelap.
   static const Color _lightBg = Color(0xFFEDF7F6);
   static const Color _lightSurface = Color(0xFFFFFFFF);
   static const Color _lightSection = Color(0xFFDCF0ED);
@@ -30,6 +34,7 @@ class AppTheme {
   static const Color _darkAccentText = Color(0xFF6FD4C7); // 9.33:1 on card
   static const Color _darkBorder = Color(0xFF284642);
 
+  // Helper penentu tema aktif dan pengambil warna adaptif sesuai brightness.
   static bool isDark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
 
@@ -60,6 +65,7 @@ class AppTheme {
   /// Primary filled control background that meets >= 4.5:1 with white text.
   static Color primaryFillColor(BuildContext context) => mintSageDark;
 
+  // Helper warna, latar kartu, teks, label, dan ikon berdasarkan tingkat prioritas tugas.
   static Color priorityColor(int priority) {
     switch (priority) {
       case 1:
@@ -128,6 +134,7 @@ class AppTheme {
     }
   }
 
+  // Konstanta keluarga font tampilan judul dan gaya heading kustom.
   static const String displayFontFamily = 'FeatherBold';
 
   static TextStyle headingStyle(
@@ -143,6 +150,7 @@ class AppTheme {
         color: color ?? textColor(context),
       );
 
+  // Membangun TextTheme kombinasi FeatherBold untuk judul dan Inter untuk isi teks.
   static TextTheme _buildTextTheme(Color text, Color subtext) {
     final base = GoogleFonts.interTextTheme();
     return base
@@ -161,6 +169,7 @@ class AppTheme {
         .apply(bodyColor: text, displayColor: text);
   }
 
+  // Membangun gaya border dan warna kolom input standar aplikasi.
   static InputDecorationTheme _buildInputTheme({
     required Color fill,
     required Color border,
@@ -196,6 +205,7 @@ class AppTheme {
     );
   }
 
+  // Membangun gaya default ElevatedButton dengan kontras dan ukuran aksesibel.
   static ElevatedButtonThemeData _buildElevatedButtonTheme() {
     return ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
@@ -213,6 +223,7 @@ class AppTheme {
     );
   }
 
+  // Konfigurasi ThemeData lengkap untuk mode terang.
   static ThemeData lightTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
@@ -235,6 +246,7 @@ class AppTheme {
     elevatedButtonTheme: _buildElevatedButtonTheme(),
   );
 
+  // Konfigurasi ThemeData lengkap untuk mode gelap.
   static ThemeData darkTheme = ThemeData(
     useMaterial3: true,
     brightness: Brightness.dark,
